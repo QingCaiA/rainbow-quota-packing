@@ -1,0 +1,444 @@
+$ lean --version
+Lean (version 4.19.0, x86_64-w64-windows-gnu, commit 6caaee842e94, Release)
+mathlib
+c44e0c8ee63ca166450922a373c7409c5d26b00b
+plausible
+77e08eddc486491d7b9e470926b3dbe50319451a
+LeanSearchClient
+25078369972d295301f5a1e53c3e5850cf6d9d4c
+importGraph
+e6a9f0f5ee3ccf7443a0070f92b62f8db12ae82b
+proofwidgets
+c4919189477c3221e6a204008998b0d724f49904
+aesop
+5d50b08dedd7d69b3d9b3176e0d58a23af228884
+Qq
+fa4f7f15d97591a9cf3aa7724ba371c7fc6dda02
+batteries
+f5d04a9c4973d401c8c92500711518f7c656f034
+Cli
+02dbd02bc00ec4916e99b04b2245b30200e200d0
+The addendum is built into an empty directory against the compiled main library.
+$ lean -j1 -DwarningAsError=true -o $BUILD/Supplement/Boundary.olean Supplement/Boundary.lean
+$ lean -j1 -DwarningAsError=true Supplement/Audit.lean
+def Rainbow.Tiers.UniversalPayments.{u_1} : {ι : Type u_1} → ℕ → Finset ι → (ι → ℕ) → Prop :=
+fun {ι : Type u_1} (k : ℕ) (S : Finset ι) (w : ι → ℕ) =>
+  ∀ (e : Fin k → ℕ),
+    ∑ i : Fin k, e i = ∑ x ∈ S, w x → ∃ (f : ι → Fin k), ∀ (i : Fin k), (∑ x ∈ S, if f x = i then w x else 0) = e i
+theorem Rainbow.Tiers.exact_cost.{u_1} : ∀ {ι : Type u_1} {k : ℕ},
+  1 ≤ k →
+    ∀ (S : Finset ι) (w : ι → ℕ),
+      (∀ x ∈ S, 1 ≤ w x) →
+        (Rainbow.Tiers.UniversalPayments k S w ↔ ∀ x ∈ S, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y) :=
+fun {ι : Type u_1} {k : ℕ} (hk : 1 ≤ k) (S : Finset ι) (w : ι → ℕ) (pos : ∀ x ∈ S, 1 ≤ w x) =>
+  {
+    mp := fun (all : Rainbow.Tiers.UniversalPayments k S w) (x : ι) (hx : x ∈ S) =>
+      Classical.byContradiction fun (fail : ¬(k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y) =>
+        let a := ⟨0, hk⟩;
+        let I := Finset.univ.erase a;
+        let m := ∑ y ∈ {y ∈ S | w y < w x}, w y + 1;
+        let_fun room :=
+          LE.le.trans (Nat.add_le_add_left (pos x hx) (∑ y ∈ {y ∈ S | w y < w x}, w y)) (Rainbow.Tiers.enough✝ hx);
+        let_fun size :=
+          id
+            (Eq.mpr (id (congrArg (fun (_a : ℕ) => _a = k - 1) (Finset.card_erase_of_mem (Finset.mem_univ a))))
+              (Eq.mpr (id (congrArg (fun (_a : ℕ) => _a - 1 = k - 1) Finset.card_univ))
+                (Eq.mpr (id (congrArg (fun (_a : ℕ) => _a - 1 = k - 1) (Fintype.card_fin k))) (Eq.refl (k - 1)))));
+        Exists.casesOn
+          (Rainbow.Tiers.bounded_demands✝ I (w x - 1) m
+            (Eq.mpr (id (congrArg (fun (_a : ℕ) => m ≤ _a * (w x - 1)) size))
+              (Eq.mp (Mathlib.Tactic.PushNeg.not_le_eq ((k - 1) * (w x - 1)) (∑ y ∈ {y ∈ S | w y < w x}, w y)) fail)))
+          fun (d : Fin k → ℕ) (h : ∑ i ∈ I, d i = m ∧ ∀ i ∈ I, d i ≤ w x - 1) =>
+          And.casesOn h fun (tot : ∑ i ∈ I, d i = m) (small : ∀ i ∈ I, d i ≤ w x - 1) =>
+            let e := fun (i : Fin k) => if i = a then ∑ y ∈ S, w y - m else d i;
+            let_fun same := fun (i : Fin k) (hi : i ∈ I) => if_neg (Finset.mem_erase.mp hi).left;
+            let_fun sub := Eq.trans (Finset.sum_congr rfl same) tot;
+            let_fun eq :=
+              Eq.mpr
+                (id
+                  (congrArg (fun (_a : ℕ) => _a = ∑ y ∈ S, w y)
+                    (Eq.symm (Finset.sum_erase_add Finset.univ e (Finset.mem_univ a)))))
+                (Eq.mpr (id (congrArg (fun (_a : ℕ) => _a + e a = ∑ y ∈ S, w y) sub)) (Nat.add_sub_of_le room));
+            Exists.casesOn (all e eq)
+              fun (f : ι → Fin k) (paid : ∀ (i : Fin k), (∑ x ∈ S, if f x = i then w x else 0) = e i) =>
+              let_fun forced := fun (y : ι) (hy : y ∈ S) (hi : f y ∈ I) =>
+                let_fun le :=
+                  Eq.mpr (id (congrArg (fun (_a : ℕ) => w y ≤ _a) (Eq.symm (paid (f y)))))
+                    (let_fun h :=
+                      Finset.single_le_sum
+                        (fun (x : ι) (x_1 : x ∈ S) => Nat.zero_le ((fun (z : ι) => if f z = f y then w z else 0) x)) hy;
+                    Eq.mp
+                      (congr
+                        (congrArg LE.le
+                          (ite_congr (eq_self (f y)) (fun (a : True) => Eq.refl (w y)) fun (a : ¬True) => Eq.refl 0))
+                        (Finset.sum_congr (Eq.refl S) fun (x : ι) (a : x ∈ S) =>
+                          Eq.refl (if f x = f y then w x else 0)))
+                      h);
+                let_fun this := small (f y) hi;
+                let_fun this_1 := pos x hx;
+                Decidable.byContradiction fun (a : ¬w y < w x) =>
+                  Rainbow.Tiers.exact_cost._proof_1 hk S w x d f y
+                    (Eq.mp (congrArg (fun (_a : ℕ) => w y ≤ _a) (same (f y) hi)) le) this this_1 a;
+              let_fun low :=
+                Eq.mpr (id (congrArg (fun (_a : ℕ) => _a ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y) (Eq.symm sub)))
+                  (Eq.mpr
+                    (id
+                      (congrArg (fun (x_1 : ℕ) => x_1 ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y)
+                        (Finset.sum_congr (Eq.refl I) fun (x : Fin k) (a : x ∈ I) =>
+                          (fun (i : Fin k) => Eq.symm (paid i)) x)))
+                    (Eq.mpr (id (congrArg (fun (_a : ℕ) => _a ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y) Finset.sum_comm))
+                      (Eq.mpr
+                        (id
+                          (congrArg (fun (_a : ℕ) => (∑ y ∈ S, ∑ x ∈ I, if f y = x then w y else 0) ≤ _a)
+                            (Finset.sum_filter (fun (y : ι) => w y < w x) w)))
+                        (Finset.sum_le_sum fun (y : ι) (hy : y ∈ S) =>
+                          Eq.mpr
+                            (id
+                              (congrArg (fun (_a : ℕ) => _a ≤ if w y < w x then w y else 0)
+                                (Finset.sum_ite_eq I (f y) fun (x : Fin k) => w y)))
+                            (if hi : f y ∈ I then
+                              Eq.mpr (id (congrArg (fun (_a : ℕ) => _a ≤ if w y < w x then w y else 0) (if_pos hi)))
+                                (Eq.mpr (id (congrArg (fun (_a : ℕ) => w y ≤ _a) (if_pos (forced y hy hi))))
+                                  (le_refl (w y)))
+                            else
+                              Eq.mpr (id (congrArg (fun (_a : ℕ) => _a ≤ if w y < w x then w y else 0) (if_neg hi)))
+                                (Nat.zero_le (if w y < w x then w y else 0)))))));
+              Nat.not_succ_le_self (∑ y ∈ {y ∈ S | w y < w x}, w y) low,
+    mpr := fun (costs : ∀ x ∈ S, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y) =>
+      Finset.strongInductionOn S
+        (fun (S : Finset ι)
+            (ih :
+              ∀ t ⊂ S,
+                (∀ x ∈ t, 1 ≤ w x) →
+                  (∀ x ∈ t, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ t | w y < w x}, w y) →
+                    Rainbow.Tiers.UniversalPayments k t w)
+            (pos : ∀ x ∈ S, 1 ≤ w x) (costs : ∀ x ∈ S, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y)
+            (e : Fin k → ℕ) (tot : ∑ i : Fin k, e i = ∑ x ∈ S, w x) =>
+          Or.casesOn (Finset.eq_empty_or_nonempty S)
+            (fun (h : S = ∅) =>
+              Eq.ndrec (motive := fun (S : Finset ι) =>
+                (∀ t ⊂ S,
+                    (∀ x ∈ t, 1 ≤ w x) →
+                      (∀ x ∈ t, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ t | w y < w x}, w y) →
+                        Rainbow.Tiers.UniversalPayments k t w) →
+                  (∀ x ∈ S, 1 ≤ w x) →
+                    (∀ x ∈ S, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ S | w y < w x}, w y) →
+                      ∑ i : Fin k, e i = ∑ x ∈ S, w x →
+                        ∃ (f : ι → Fin k), ∀ (i : Fin k), (∑ x ∈ S, if f x = i then w x else 0) = e i)
+                (fun
+                    (ih :
+                      ∀ t ⊂ ∅,
+                        (∀ x ∈ t, 1 ≤ w x) →
+                          (∀ x ∈ t, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ t | w y < w x}, w y) →
+                            Rainbow.Tiers.UniversalPayments k t w)
+                    (pos : ∀ x ∈ ∅, 1 ≤ w x) (costs : ∀ x ∈ ∅, (k - 1) * (w x - 1) ≤ ∑ y ∈ {y ∈ ∅ | w y < w x}, w y)
+                    (tot : ∑ i : Fin k, e i = ∑ x ∈ ∅, w x) =>
+                  Exists.intro (fun (x : ι) => ⟨0, hk⟩) fun (i : Fin k) =>
+                    let_fun h :=
+                      Finset.single_le_sum (fun (x : Fin k) (x_1 : x ∈ Finset.univ) => Nat.zero_le (e x))
+                        (Finset.mem_univ i);
+                    Eq.mpr (id (congrArg (fun (_a : ℕ) => _a = e i) Finset.sum_empty))
+                      (LE.le.antisymm (Nat.zero_le (e i))
+                        (Eq.mp (congrArg (fun (_a : ℕ) => e i ≤ _a) Finset.sum_empty)
+                          (Eq.mp (congrArg (fun (_a : ℕ) => e i ≤ _a) tot) h))))
+                (Eq.symm h) ih pos costs tot)
+            fun (ne : S.Nonempty) =>
+            Exists.casesOn (Finset.exists_max_image S w ne) fun (x : ι) (h : x ∈ S ∧ ∀ x' ∈ S, w x' ≤ w x) =>
+              And.casesOn h fun (hx : x ∈ S) (big : ∀ x' ∈ S, w x' ≤ w x) =>
+                let_fun hi :=
+                  let_fun split :=
+                    Eq.mpr
+                      (id (congrArg (fun (_a : ℕ) => k * (w x - 1) = _a) (Eq.symm (Nat.succ_mul (k - 1) (w x - 1)))))
+                      (Eq.mpr
+                        (id (congrArg (fun (_a : ℕ) => k * (w x - 1) = _a * (w x - 1)) (Nat.succ_eq_add_one (k - 1))))
+                        (Eq.mpr (id (congrArg (fun (_a : ℕ) => k * (w x - 1) = _a * (w x - 1)) (Nat.sub_add_cancel hk)))
+                          (Eq.refl (k * (w x - 1)))));
+                  Eq.mpr (id (congrArg (fun (_a : ℕ) => _a < ∑ i : Fin k, e i) split))
+                    (Eq.mpr (id (congrArg (fun (_a : ℕ) => (k - 1) * (w x - 1) + (w x - 1) < _a) tot))
+                      (lt_of_lt_of_le
+                        (Nat.add_lt_add_of_le_of_lt (costs x hx)
+                          (Nat.sub_lt (pos x hx) (of_decide_eq_true (id (Eq.refl true)))))
+                        (Rainbow.Tiers.enough✝ hx)));
+                Exists.casesOn (Rainbow.Cuts.afford hi) fun (i : Fin k) (fit : w x - 1 + 1 ≤ e i) =>
+                  let_fun pay :=
+                    Decidable.byContradiction fun (a : ¬w x ≤ e i) => Rainbow.Tiers.exact_cost._proof_2 w S e x i fit a;
+                  let_fun next := fun (y : ι) (hy : y ∈ S.erase x) =>
+                    LE.le.trans (costs y (Finset.mem_erase.mp hy).right)
+                      (Finset.sum_le_sum_of_subset fun ⦃z : ι⦄ (hz : z ∈ {y_1 ∈ S | w y_1 < w y}) =>
+                        And.casesOn (Finset.mem_filter.mp hz) fun (hs : z ∈ S) (lt : w z < w y) =>
+                          let_fun zx := fun (a : z = x) =>
+                            Eq.ndrec (motive := fun (x : ι) =>
+                              x ∈ S →
+                                (∀ x' ∈ S, w x' ≤ w x) →
+                                  k * (w x - 1) < ∑ i : Fin k, e i →
+                                    w x - 1 + 1 ≤ e i → w x ≤ e i → y ∈ S.erase x → False)
+                              (fun (hx : z ∈ S) (big : ∀ x' ∈ S, w x' ≤ w z) (hi : k * (w z - 1) < ∑ i : Fin k, e i)
+                                  (fit : w z - 1 + 1 ≤ e i) (pay : w z ≤ e i) (hy : y ∈ S.erase z) =>
+                                not_lt_of_ge (big y (Finset.mem_erase.mp hy).right) lt)
+                              a hx big hi fit pay hy;
+                          Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨zx, hs⟩, lt⟩);
+                  let_fun remain :=
+                    let_fun this := Rainbow.Cuts.spent pay;
+                    Nat.add_right_cancel
+                      (Eq.mp
+                        (congrArg (fun (_a : ℕ) => ∑ j : Fin k, Rainbow.Cuts.spend e i (w x) j + w x = _a)
+                          (Eq.symm (Finset.sum_erase_add S w hx)))
+                        (Eq.mp (congrArg (fun (_a : ℕ) => ∑ j : Fin k, Rainbow.Cuts.spend e i (w x) j + w x = _a) tot)
+                          this));
+                  Exists.casesOn
+                    (ih (S.erase x) (Finset.erase_ssubset hx)
+                      (fun (y : ι) (hy : y ∈ S.erase x) => pos y (Finset.mem_erase.mp hy).right) next
+                      (Rainbow.Cuts.spend e i (w x)) remain)
+                    fun (f : ι → Fin k)
+                      (paid :
+                        ∀ (i_1 : Fin k),
+                          (∑ x ∈ S.erase x, if f x = i_1 then w x else 0) = Rainbow.Cuts.spend e i (w x) i_1) =>
+                    Exists.intro (fun (y : ι) => if y = x then i else f y) fun (j : Fin k) =>
+                      Eq.mpr
+                        (id
+                          (congrArg (fun (_a : ℕ) => _a = e j)
+                            (Eq.symm
+                              (Finset.sum_erase_add S
+                                (fun (x_1 : ι) =>
+                                  if (fun (y : ι) => if y = x then i else f y) x_1 = j then w x_1 else 0)
+                                hx))))
+                        (let_fun eq :=
+                          Finset.sum_congr rfl fun (y : ι) (hy : y ∈ S.erase x) =>
+                            Eq.mpr
+                              (id
+                                (congrArg (fun (_a : Fin k) => (if _a = j then w y else 0) = if f y = j then w y else 0)
+                                  (if_neg (Finset.mem_erase.mp hy).left)))
+                              (Eq.refl (if f y = j then w y else 0));
+                        Eq.mpr
+                          (id
+                            (congrArg (fun (x : ℕ) => x = e j)
+                              (congr
+                                (congrArg HAdd.hAdd
+                                  (Eq.trans
+                                    (Eq.trans
+                                      (Finset.sum_congr (Eq.refl (S.erase x)) fun (x_1 : ι) (a : x_1 ∈ S.erase x) =>
+                                        Eq.refl (if (if x_1 = x then i else f x_1) = j then w x_1 else 0))
+                                      eq)
+                                    ((fun (i : Fin k) => paid i) j)))
+                                (ite_congr
+                                  (congrArg (fun (x : Fin k) => x = j)
+                                    (Eq.trans
+                                      (ite_congr (eq_self x) (fun (a : True) => Eq.refl i) fun (a : ¬True) =>
+                                        Eq.refl (f x))
+                                      (if_true i (f x))))
+                                  (fun (a : i = j) => Eq.refl (w x)) fun (a : ¬i = j) => Eq.refl 0))))
+                          (Eq.mpr
+                            (id
+                              (congrArg (fun (x_1 : ℕ) => Rainbow.Cuts.spend e i (w x) j + x_1 = e j)
+                                (ite_congr (propext eq_comm) (fun (a : j = i) => Eq.refl (w x)) fun (a : ¬j = i) =>
+                                  Eq.refl 0)))
+                            (Rainbow.Cuts.refund pay j))))
+        pos costs }
+'Rainbow.Tiers.exact_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Rainbow.Tiers.boundary : ∀ (k : ℕ),
+  5 ≤ k →
+    ∃ (w : ℕ → ℕ),
+      (∀ i ∈ Finset.range k, 1 ≤ w i) ∧
+        ∑ i ∈ Finset.range k, w i = k + 2 ∧
+          (∀ (t : ℕ), (k - 1) * t ≤ k + 2 → (k - 1) * t ≤ ∑ i ∈ {i ∈ Finset.range k | w i ≤ t}, w i) ∧
+            ¬Rainbow.Tiers.UniversalPayments k (Finset.range k) w :=
+fun (k : ℕ) (hk : 5 ≤ k) =>
+  let w := fun (i : ℕ) => if i = k - 1 then 3 else 1;
+  let_fun ones :=
+    let_fun eq :=
+      Finset.sum_congr rfl fun (i : ℕ) (hi : i ∈ Finset.range (k - 1)) => if_neg (ne_of_lt (Finset.mem_range.mp hi));
+    of_eq_true
+      (Eq.trans
+        (congrArg (fun (x : ℕ) => x = k - 1)
+          (Eq.trans eq
+            (Eq.trans (Finset.sum_const 1)
+              (Eq.trans (congrArg (fun (x : ℕ) => x • 1) (Finset.card_range (k - 1))) (mul_one (k - 1))))))
+        (eq_self (k - 1)));
+  let_fun endval := if_pos rfl;
+  let_fun pos := fun (i : ℕ) (x : i ∈ Finset.range k) =>
+    id
+      (Decidable.casesOn (instDecidableEqNat i (k - 1))
+        (fun (h : ¬i = k - 1) => Eq.mpr (id (congrArg (LE.le 1) (if_neg h))) (of_decide_eq_true (id (Eq.refl true))))
+        fun (h : i = k - 1) => Eq.mpr (id (congrArg (LE.le 1) (if_pos h))) (of_decide_eq_true (id (Eq.refl true))));
+  let_fun small :=
+    Finset.ext fun (i : ℕ) =>
+      Eq.mpr
+        (id
+          (congr
+            (congrArg Iff
+              (Eq.trans Rainbow.Tiers.boundary._proof_1
+                (congrArg (fun (x : Prop) => x ∧ (if i = k - 1 then 3 else 1) < 3) Rainbow.Tiers.boundary._proof_2)))
+            Rainbow.Tiers.boundary._proof_2))
+        (Decidable.casesOn (instDecidableEqNat i (k - 1))
+          (fun (h : ¬i = k - 1) =>
+            Eq.mpr (id (congrArg (fun (x : ℕ) => i < k ∧ x < 3 ↔ i < k - 1) (if_neg h)))
+              (Decidable.byContradiction fun (a : ¬(i < k ∧ 1 < 3 ↔ i < k - 1)) =>
+                Rainbow.Tiers.boundary._proof_4 k hk i h a))
+          fun (h : i = k - 1) =>
+          Eq.mpr (id (congrArg (fun (x : ℕ) => i < k ∧ x < 3 ↔ i < k - 1) (if_pos h)))
+            (Decidable.byContradiction fun (a : ¬(i < k ∧ 3 < 3 ↔ i < k - 1)) =>
+              Rainbow.Tiers.boundary._proof_3 k i h a));
+  Exists.intro w
+    ⟨pos,
+      ⟨let_fun s := Finset.sum_range_succ w (k - 1);
+        Decidable.byContradiction fun (a : ¬∑ i ∈ Finset.range k, w i = k + 2) =>
+          Rainbow.Tiers.boundary._proof_6 k hk
+            (Eq.mp (congrArg (fun (_a : ℕ) => ∑ x ∈ Finset.range k, w x = k - 1 + _a) endval)
+              (Eq.mp (congrArg (fun (_a : ℕ) => ∑ x ∈ Finset.range k, w x = _a + w (k - 1)) ones)
+                (Eq.mp
+                  (congrArg (fun (_a : ℕ) => ∑ x ∈ Finset.range _a, w x = ∑ x ∈ Finset.range (k - 1), w x + w (k - 1))
+                    (Nat.sub_add_cancel
+                      (let_fun this :=
+                        Decidable.byContradiction fun (a : ¬1 ≤ k) => Rainbow.Tiers.boundary._proof_5 k hk a;
+                      this)))
+                  s)))
+            a,
+        ⟨fun (t : ℕ) (cap : (k - 1) * t ≤ k + 2) =>
+          if z : t = 0 then
+            of_eq_true
+              (Eq.trans
+                (congr (congrArg LE.le (Eq.trans (congrArg (HMul.hMul (k - 1)) z) (mul_zero (k - 1))))
+                  (Finset.sum_congr
+                    ((fun {α : Type} (p p_1 : α → Prop) (e_p : p = p_1) =>
+                        @Eq.rec (α → Prop) p
+                          (fun (p_2 : α → Prop) (e_p : p = p_2) =>
+                            ∀ {inst : DecidablePred p} [inst_1 : DecidablePred p_2] (s s_1 : Finset α),
+                              s = s_1 → Finset.filter p s = Finset.filter p_2 s_1)
+                          (fun {inst : DecidablePred p} [inst_1 : DecidablePred p] =>
+                            Eq.ndrec (motive := fun [DecidablePred p] =>
+                              ∀ (s s_1 : Finset α), s = s_1 → Finset.filter p s = Finset.filter p s_1)
+                              (fun (s s_1 : Finset α) (e_s : s = s_1) => e_s ▸ Eq.refl (Finset.filter p s))
+                              (Subsingleton.elim inst inst_1))
+                          p_1 e_p)
+                      (fun (i : ℕ) => w i ≤ t) (fun (i : ℕ) => w i = 0)
+                      (funext fun (i : ℕ) => Eq.trans (congrArg (LE.le (w i)) z) _proof_10✝) (Finset.range k)
+                      (Finset.range k) (Eq.refl (Finset.range k)))
+                    fun (x : ℕ) (a : x ∈ {i ∈ Finset.range k | w i = 0}) => Eq.refl (w x)))
+                (_proof_6✝ (∑ x ∈ {i ∈ Finset.range k | w i = 0}, w x)))
+          else
+            let_fun v :=
+              Classical.byContradiction fun (ne : ¬t = 1) =>
+                let_fun this :=
+                  Nat.mul_le_mul_left (k - 1)
+                    (let_fun this :=
+                      Decidable.byContradiction fun (a : ¬2 ≤ t) => Rainbow.Tiers.boundary._proof_7 k t z ne a;
+                    this);
+                Rainbow.Tiers.boundary._proof_8 k hk t cap z ne this;
+            Eq.ndrec (motive := fun (t : ℕ) =>
+              (k - 1) * t ≤ k + 2 → ¬t = 0 → (k - 1) * t ≤ ∑ i ∈ {i ∈ Finset.range k | w i ≤ t}, w i)
+              (fun (cap : (k - 1) * 1 ≤ k + 2) (z : ¬1 = 0) =>
+                Eq.mpr
+                  (id (congrArg (fun (_a : ℕ) => _a ≤ ∑ i ∈ {i ∈ Finset.range k | w i ≤ 1}, w i) (mul_one (k - 1))))
+                  (LE.le.trans (Eq.ge ones)
+                    (Finset.sum_le_sum_of_subset fun ⦃i : ℕ⦄ (hi : i ∈ Finset.range (k - 1)) =>
+                      let_fun lt := Finset.mem_range.mp hi;
+                      Finset.mem_filter.mpr
+                        ⟨Finset.mem_range.mpr
+                            (Decidable.byContradiction fun (a : ¬i < k) => Rainbow.Tiers.boundary._proof_9 k hk z lt a),
+                          of_eq_true
+                            (Eq.trans (congrArg (fun (x : ℕ) => x ≤ 1) (ite_cond_eq_false 3 1 (eq_false (ne_of_lt lt))))
+                              (_proof_1✝ 1))⟩)))
+              (Eq.symm v) cap z,
+          fun (good : Rainbow.Tiers.UniversalPayments k (Finset.range k) w) =>
+          let_fun h :=
+            (Rainbow.Tiers.exact_cost
+                  (Decidable.byContradiction fun (a : ¬1 ≤ k) => Rainbow.Tiers.boundary._proof_5 k hk a)
+                  (Finset.range k) w pos).mp
+              good (k - 1)
+              (Finset.mem_range.mpr
+                (Decidable.byContradiction fun (a : ¬k - 1 < k) => Rainbow.Tiers.boundary._proof_10 k hk a));
+          Rainbow.Tiers.boundary._proof_11 k hk
+            (Eq.mp (congrArg (fun (_a : ℕ) => (k - 1) * (3 - 1) ≤ _a) ones)
+              (Eq.mp (congrArg (fun (_a : Finset ℕ) => (k - 1) * (3 - 1) ≤ ∑ y ∈ _a, w y) small)
+                (Eq.mp
+                  (congrArg (fun (_a : ℕ) => (k - 1) * (_a - 1) ≤ ∑ y ∈ {y ∈ Finset.range k | w y < _a}, w y) endval)
+                  h)))⟩⟩⟩
+'Rainbow.Tiers.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+PASS transitive axiom audit for 542 declarations, union [propext, Quot.sound, Classical.choice]
+$ lean -j1 -DwarningAsError=true --run Supplement/Replay.lean
+Rainbow.UpperPlan  12 declarations
+Rainbow.UpperCuts  46 declarations
+Rainbow.UpperSplit  20 declarations
+Rainbow.UpperPotential  3 declarations
+Rainbow.UpperGrowth  35 declarations
+Rainbow.Bundle  1 declarations
+Rainbow.Absorb  27 declarations
+Rainbow.Basic  22 declarations
+Rainbow.Counts  29 declarations
+Rainbow.AnyBudget  7 declarations
+Rainbow.Template  3 declarations
+Rainbow.Trail  38 declarations
+Rainbow.Star  24 declarations
+Rainbow.Harmonic  5 declarations
+Rainbow.Inside  7 declarations
+Rainbow.Cover  18 declarations
+Rainbow.Charge  7 declarations
+Rainbow.Coins  9 declarations
+Rainbow.Rows  12 declarations
+Rainbow.Stack  12 declarations
+Rainbow.Gauge  18 declarations
+Rainbow.UpperSizes  2 declarations
+Rainbow.Realize  28 declarations
+Rainbow.Paint  21 declarations
+Rainbow.Transfer  8 declarations
+Rainbow.Upper  20 declarations
+Rainbow.Ladder  16 declarations
+Rainbow.LowerSizes  11 declarations
+Rainbow.Lower  15 declarations
+Rainbow.Results  6 declarations
+Rainbow.Gap  5 declarations
+Rainbow.Histogram  1 declarations
+Rainbow.Spectrum  12 declarations
+Rainbow.Price  5 declarations
+Rainbow.LinearSizes  9 declarations
+Rainbow.Linear  16 declarations
+Rainbow  0 declarations
+Supplement.Boundary  12 declarations
+542 entries, 0 identical repeats
+PASS kernel replay, 38 modules, 542 declarations, 437 theorem declarations
+SHA-256 of combined verification inputs
+55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea  lean-toolchain
+05cece61c2a1762ba7434fb16490c7939e12febe3cb909aa06e3b0debc1cfe9e  lakefile.toml
+5cce02b67552fa00f75fe1879b79b600adde0d5867784c4d32cb5eca2e1f3230  lake-manifest.json
+0437b5239ec04421b42bff6eb8fe5fc3549424e780898e16552f1300d53587d3  Rainbow.lean
+d9b43be074959d0589fe86ce7c843ddb72ed82e5bf7e12f810ecf5b8eec547f5  supplement.py
+b443c3ac793dd2ebfba59923620bb0eb5766729f46310a16fb29944041785f44  Rainbow/Absorb.lean
+6fe680549c5f91f3674a8355ebd0b96be76718cc67ddc4f68d4c25d4fe60376d  Rainbow/AnyBudget.lean
+21c46da717f466a03f19e7d3ef266960a6e44fbf08c403047e5bd735713f73d5  Rainbow/Basic.lean
+36482fa2a204487cfe72001e943c18764cb94b12abf04abb053b55f93d969627  Rainbow/Bundle.lean
+139ff3a9fbb6f59c09b3c8473da76f848f3d50759c5d0aefb725b49c2e22ebc7  Rainbow/Charge.lean
+a24a25082b019312e7fae7f3c1e2937b41ae7940bef83ee9e305a43d04f41054  Rainbow/Coins.lean
+ada2bb4f9f1fa9ed01ffa8246460fddef11b8623cc43d9d2c5c038e4d2e96371  Rainbow/Counts.lean
+9471f536a492f67676e3d281ddddc60597b236da1adc85c9871c4df86465efd4  Rainbow/Cover.lean
+bb0712d5b067114b37fc450eef99d8d68ebbbfda19adfef03979082dd521b7f0  Rainbow/Gap.lean
+6da405ff2e23123f583869862feadcbf8773f8cef1e4a03ab6382056b42fc09f  Rainbow/Gauge.lean
+1e9251dca61ae8bb0abab4c931e4aede9bd8c0925c7d16e1305b27ac7e8dc00b  Rainbow/Harmonic.lean
+164bc7c2ec5a48a0992da0d0f023ecf62a66ac59998023ecf1d6fdf4e8091a43  Rainbow/Histogram.lean
+7272a8d3ed4ad1333807123f0013ef02908f808db1e802882f2e08f9a53799da  Rainbow/Inside.lean
+2b42af2475458d502e395212ebe18ce533ec715c52c166b3d44895704ad79212  Rainbow/Ladder.lean
+4e2401d93d6162732377367c71d1f48fa52238afc6f59719b90e701782377ba4  Rainbow/Linear.lean
+9b6a675ac815fd3942ddc79b3e80b63a36a1b553d7e2569593ddd4c091f787fa  Rainbow/LinearSizes.lean
+9b23eee80be667e2da0825966ba6b875c1aca5345099025ec96c4a87671a2dda  Rainbow/Lower.lean
+12f69269f8c132c01e3bc437254b6d6ac0046f02fa376da14bdbccaa54f33449  Rainbow/LowerSizes.lean
+bd23bdc70d91a5b85ef53ea483699218b46eb6b52c5fadd8cda041f72ed395e8  Rainbow/Paint.lean
+569dd7f0febb6fd6e2b3bdd937cae79f4ba1248be600278c22dd37c2e7a8134f  Rainbow/Price.lean
+a74536128aedb71b6aee5b33e401b8a3e67d9dd57359a7b8554a23b02568c17a  Rainbow/Realize.lean
+1d470cbc6114fe22bda42d83a8f28024088f03834470b67e566172d69a5e4290  Rainbow/Results.lean
+6c0bfc181154c9f957f871ffe2d5357ebed484bd4754c05d972f496e7b866ec2  Rainbow/Rows.lean
+11ded75edf0c6cb9c78e078c40bba2b9fb9f17dc83e0d31f1c1b6db2329809f7  Rainbow/Spectrum.lean
+a337614448e296448f7058680ee5e579623e10b920d7b5faa9167f15007e8b31  Rainbow/Stack.lean
+c8bd0f10d614394a81fd7282d92101dd8958bba09a1ac480c391fe10d8bd39a6  Rainbow/Star.lean
+b1d934aa3ec69d32eaff85fed0585fc668332bfccb21a4382ba282a42ca91207  Rainbow/Template.lean
+9a794bcc7a204d04e56c8b7dc204252507c0baa14cc433ba0c2ff5eb92116e26  Rainbow/Trail.lean
+01382813f76d2a77f196aa81c31d1ae0ec61e6b1256a396cbb6d9e21a3432b05  Rainbow/Transfer.lean
+c860504f4feb981714e9d72bbc9a567004b9042cd38689847dc800837e046c85  Rainbow/Upper.lean
+c20415250b104a47ecd7133314e5a23217b5ef388199c616217c9812baec8464  Rainbow/UpperCuts.lean
+6f50200df9c45ab837c80531ac91db2a324e00a5a1c02fd50d1d764fc50aae92  Rainbow/UpperGrowth.lean
+6c9a632ec69f5207558147103587b9cdc8b43eef51c9defa92cdfe1118798e36  Rainbow/UpperPlan.lean
+d1cf461dac0a90dae978bf75a4021cee45bd0d0ec729248e4e55daac160711c4  Rainbow/UpperPotential.lean
+bcde37081de19773920525c4c233101e980928543b007842282b137160374f27  Rainbow/UpperSizes.lean
+42f709f0f384dfb2e95985402bd3596e5616f6892acd2da7b3d3603e7783357b  Rainbow/UpperSplit.lean
+33f1bb453446dada2d41dd6fefe1dee62c4bf2112fedc515d6603baf00370506  Supplement/Audit.lean
+401d40451f305eab9e24a0870e7ee0c29982e08064c64b6a6f45fc50a3083a7b  Supplement/Boundary.lean
+79ddbd8ad731bfb94222828ea2e876a790b8051c219263f53e1e56e6f1844e5c  Supplement/Replay.lean
+PASS combined checks
