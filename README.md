@@ -1,10 +1,12 @@
-# How many distinct columns does a prescribed colouring need?
+# Column counts across a cut with prescribed colour quotas
 
 [中文成果说明](README.zh-CN.md) · [Paper with proofs](PAPER.md) · [Lean theorem index](CLAIMS.md) · [Prior work](PRIORITY.md) · [Verification](verification/check.txt)
 
-Split a complete graph into $X,Y$. Both sides must have no rainbow cycles. In the crossing matrix, each column is the list of colours from a vertex of $Y$ to all vertices of $X$. How many different columns are needed to realize **every prescribed list of colour counts**?
+Partition the vertices of an edge-coloured complete graph into sets $X$ and $Y$ with no rainbow cycle on either side. The column of a vertex in $Y$ records its edge colours to all vertices in $X$. We determine the order of the threshold for realizing every list of colour counts with a fixed limit on distinct columns. We also determine how many column types are needed when the number of vertices grows linearly with the number of colours.
 
-**Fixed number of columns.** For every fixed integer $p\ge0$, the least starting order for at most $p$ column types is
+## Fixed column budget
+
+For every fixed integer $p\ge0$, the least starting order for at most $p$ column types is
 
 $$
 \Theta_p\left(k\left(\frac{k}{\ln k}\right)^{1/(p+2)}\right).
@@ -12,11 +14,17 @@ $$
 
 At every order from the starting order onward, every ordered $k$-tuple of nonnegative counts summing to $\binom n2$ must have a realization. The partition can depend on the counts. [The theorem](Rainbow/Results.lean#L20) also covers a relaxation allowing vertex omissions, exceptions across the cut and overlapping monochromatic sets of arbitrary shape. The [adjacent levels separate](Rainbow/Gap.lean#L30) even between the strongest and weakest versions.
 
-**Fixed linear order.** For every fixed integer $C\ge640$, at $n=Ck$ the least number of column types sufficient for all histograms is [of order $\log k$](Rainbow/Linear.lean#L120). The lower bound uses one histogram against all group counts. Its [key inequality](Rainbow/Price.lean#L12) tests every palette against one small set of possible crossing totals.
+## Linear host size
 
-**For graph problems.** Each rainbow copy in the upper construction splits into two induced forests. On the second side the vertices with a common neighbour on the first must receive different labels from a common set of at most $p$ labels. [One colouring works simultaneously](Rainbow/Upper.lean#L90) for every target failing this test. These results address a structural realization problem motivated by [Wu–Yan, Question 1.5](https://arxiv.org/pdf/2309.05606#page=2). They leave the classification of individual graphs of degeneracy two open.
+For every fixed integer $C\ge640$, at $n=Ck$ the least number of column types sufficient for all histograms is [of order $\log k$](Rainbow/Linear.lean#L120). The lower bound uses one histogram against all group counts. Its [key inequality](Rainbow/Price.lean#L12) tests every palette against one small set of possible crossing totals.
 
-**Fixed indivisible payments.** [An exact criterion](Rainbow/Coins.lean#L48) and [a boundary example](Supplement/Boundary.lean) clarify the range of thresholds in a [2019 prefix argument](https://mathoverflow.net/questions/338888/dividing-a-chocolate-bar-into-any-proportions/345971#345971).
+## Implications for rainbow subgraphs
+
+Each rainbow copy in the upper construction splits into two induced forests. On the second side the vertices with a common neighbour on the first must receive different labels from a common set of at most $p$ labels. [One colouring works simultaneously](Rainbow/Upper.lean#L90) for every target failing this test. These results address a structural realization problem motivated by [Wu–Yan, Question 1.5](https://arxiv.org/pdf/2309.05606#page=2). They leave the classification of individual graphs of degeneracy two open.
+
+## Indivisible payments
+
+[An exact criterion](Rainbow/Coins.lean#L48) and [a boundary example](Supplement/Boundary.lean) clarify the range of thresholds in a [2019 prefix argument](https://mathoverflow.net/questions/338888/dividing-a-chocolate-bar-into-any-proportions/345971#345971).
 
 ## Reproduce
 
